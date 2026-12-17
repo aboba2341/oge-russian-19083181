@@ -65,19 +65,38 @@
     const title = el('h2',t.title); title.id = id + '-title'; title.setAttribute('aria-label','Задание ' + t.n + '. ' + t.title);
     const instruction = el('p',t.hint || (t.mode === 'text' ? 'Ответ — одно слово.' : 'Запишите цифры подряд, без пробелов.'));
     caption.append(title,instruction); head.append(number,caption); card.append(head);
-    if (t.content?.length) {
-      const block = el('div',undefined,'source-block');
-      for (const paragraph of t.content) block.append(el('p',paragraph));
-      card.append(block);
+    function marked(text, phrase) {
+      const fragment = document.createDocumentFragment(), at = phrase ? text.indexOf(phrase) : -1;
+      if (at < 0) { fragment.append(text); return fragment; }
+      fragment.append(text.slice(0,at),el('strong',phrase),text.slice(at+phrase.length));
+      return fragment;
     }
-    const source = el('a',t.content?.length ? 'Источник ↗' : 'Открыть условие на «РЕШУ ОГЭ» ↗','source');
-    source.href = t.url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.setAttribute('aria-label','Открыть исходное условие задания ' + t.n + ' в новой вкладке');
-    card.append(source);
-    if (t.shared) {
-      const shared = el('p'); shared.append('К заданию относится также ');
-      const link = el('a','общий текст ↗'); link.href = t.shared; link.target = '_blank'; link.rel = 'noopener noreferrer'; shared.append(link);
-      card.append(shared);
+    const condition = el('div',undefined,'condition');
+    const prompt = el('p',undefined,'prompt');
+    prompt.append(marked(t.prompt,t.emphasis)); condition.append(prompt);
+    const reading = window.OGE_READINGS?.[t.reading];
+    if (reading) {
+      const box = el('details',undefined,'source-reading');
+      box.open = t.n !== 3;
+      box.append(el('summary',reading.label));
+      const body = el('div',undefined,'reading-body');
+      for (const paragraph of reading.paragraphs) body.append(el('p',paragraph));
+      box.append(body); condition.append(box);
     }
+    if (t.example) {
+      const example = el('p',undefined,'example');
+      example.append(el('em',t.example)); condition.append(example);
+    }
+    if (t.options?.length) {
+      const list = el('ol',undefined,'options');
+      for (const option of t.options) {
+        const li = el('li');
+        li.append(marked(option,t.boldFirst ? option.split(' — ')[0] : ''));
+        list.append(li);
+      }
+      condition.append(list);
+    }
+    card.append(condition);
     const entry = el('div',undefined,'entry'), row = el('div',undefined,'row');
     const label = el('label','Ответ на задание ' + t.n); label.htmlFor = 'answer-' + t.n;
     const inp = el('input'); inp.type = 'text'; inp.id = label.htmlFor; inp.autocomplete = 'off'; inp.spellcheck = false; inp.autocapitalize = 'none'; inp.inputMode = t.mode === 'text' ? 'text' : 'numeric'; inp.maxLength = t.mode === 'text' ? 100 : 30;
